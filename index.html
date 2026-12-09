@@ -32,6 +32,7 @@ button.sec{background:#e5e7eb;color:#111}
 .bar{height:8px;background:#e5e7eb;border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:#0f766e}
 .bar i.over{background:#b91c1c}
+.bar i.ok{background:#15803d}
 .row small{color:#666}
 .day{font-weight:700;margin:14px 0 6px;display:flex;justify-content:space-between}
 .item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eee}
@@ -78,7 +79,8 @@ button.sec{background:#e5e7eb;color:#111}
   </div>
 
   <div class="card">
-    <h2>Had perbelanjaan sebulan</h2>
+    <h2>Pembahagian duit masuk</h2>
+    <div style="font-size:13px;color:#666;margin-bottom:10px">Belanja 40%, Kecemasan 30%, Saving 30%. Belanja = Barang rumah + Lain-lain. Kecemasan dan Saving = duit yang diasingkan.</div>
     <div id="hadList"></div>
   </div>
 
@@ -98,7 +100,9 @@ button.sec{background:#e5e7eb;color:#111}
 const KEY = "dompetHusni";
 const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
 const BULAN = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
-const KAT = ["Barang dapur","Barang basah","Minuman","Lain-lain"];
+const KAT = ["Barang rumah","Lain-lain","Kecemasan","Saving"];
+const BELANJA_KAT = ["Barang rumah","Lain-lain"];
+const PCT = { belanja: 40, kecemasan: 30, saving: 30 };
 const $ = id => document.getElementById(id);
 const rm = n => "RM" + n.toFixed(2);
 const pad = n => String(n).padStart(2, "0");
@@ -144,12 +148,18 @@ function setJenis(j) {
 $("jKeluar").onclick = () => setJenis("keluar");
 $("jMasuk").onclick = () => setJenis("masuk");
 setKatOptions();
+$("kat").onchange = () => {
+  const bel = BELANJA_KAT.includes($("kat").value);
+  $("hutangLbl").classList.toggle("hide", jenis !== "keluar" || !bel);
+  if (!bel) $("hutang").checked = false;
+  showHint();
+};
 
 function showHint() {
   const h = $("hint");
   const n = $("nama").value.trim().toLowerCase();
   const j = parseFloat($("jumlah").value);
-  if (jenis !== "keluar" || !n) { h.classList.add("hide"); return; }
+  if (jenis !== "keluar" || !n || !BELANJA_KAT.includes($("kat").value)) { h.classList.add("hide"); return; }
   const past = S.tx.filter(x => x.jenis === "keluar" && x.nama.toLowerCase() === n);
   if (!past.length) { h.classList.add("hide"); return; }
   const low = past.reduce((a, b) => b.jumlah < a.jumlah ? b : a);
@@ -196,23 +206,33 @@ function render() {
   $("namaList").innerHTML = [...new Set(S.tx.filter(x => x.jenis === "keluar").map(x => x.nama))]
     .map(n => `<option value="${esc(n)}">`).join("");
 
-  $("hadList").innerHTML = KAT.map(k => {
-    const spent = sum(keluarList.filter(x => x.kategori === k));
-    const h = Number(S.had[k]) || 0;
-    const pct = h > 0 ? Math.min(100, spent / h * 100) : 0;
-    const over = h > 0 && spent > h;
-    const note = h > 0 ? (over ? `Lebih had ${rm(spent - h)}` : `Baki ${rm(h - spent)}`) : "Belum letak had";
-    return `<div class="row">
-      <div class="top"><span>${k}</span><span>${rm(spent)}${h > 0 ? " / " + rm(h) : ""}</span></div>
-      <input type="number" inputmode="decimal" step="1" placeholder="Had (RM)" value="${h || ""}" data-had="${k}">
-      <div class="bar"><i class="${over ? "over" : ""}" style="width:${pct}%"></i></div>
-      <small>${note}</small>
-    </div>`;
-  }).join("");
-  document.querySelectorAll("[data-had]").forEach(i => i.onchange = () => {
-    S.had[i.dataset.had] = parseFloat(i.value) || 0;
-    save(); render();
-  });
+  const bel = sum(keluarList.filter(x => BELANJA_KAT.includes(x.kategori)));
+  const kec = sum(keluarList.filter(x => x.kategori === "Kecemasan"));
+  const sav = sum(keluarList.filter(x => x.kategori === "Saving"));
+  const pots = [
+    { nama: "Belanja", pct: PCT.belanja, guna: bel, had: true },
+    { nama: "Kecemasan", pct: PCT.kecemasan, guna: kec, had: false },
+    { nama: "Saving", pct: PCT.saving, guna: sav, had: false }
+  ];
+  $("hadList").innerHTML = (masuk > 0 ? "" : '<div class="warn">Catat duit Masuk bulan ini dulu supaya sasaran dikira.</div>') +
+    pots.map(p => {
+      const target = masuk * p.pct / 100;
+      const w = target > 0 ? Math.min(100, p.guna / target * 100) : 0;
+      let note, cls = "";
+      if (target <= 0) note = "Belum ada sasaran";
+      else if (p.had) {
+        if (p.guna > target) { cls = "over"; note = `Lebih had ${rm(p.guna - target)}`; }
+        else note = `Baki boleh belanja ${rm(target - p.guna)}`;
+      } else {
+        if (p.guna >= target) { cls = "ok"; note = "Sasaran cukup"; }
+        else note = `Kurang ${rm(target - p.guna)} lagi`;
+      }
+      return `<div class="row">
+        <div class="top"><span>${p.nama} (${p.pct}%)</span><span>${rm(p.guna)} / ${rm(target)}</span></div>
+        <div class="bar"><i class="${cls}" style="width:${w}%"></i></div>
+        <small>${note}</small>
+      </div>`;
+    }).join("");
 
   if (!list.length) {
     $("senarai").innerHTML = "<small>Tiada rekod bulan ini.</small>";
