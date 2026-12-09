@@ -13,27 +13,32 @@ body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f3f4f6;
 h1{font-size:20px;margin:6px 0 12px}
 h2{font-size:15px;margin:0 0 8px}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
-input,select,button{font-size:16px;padding:12px;border-radius:10px;border:1px solid #ccc;width:100%;margin-bottom:8px;background:#fff}
+input,select,button{font-size:16px;padding:12px;border-radius:10px;border:1px solid #ccc;width:100%;max-width:100%;min-width:0;margin-bottom:8px;background:#fff}
+input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;height:48px;text-align:left}
 button{background:#0f766e;color:#fff;border:0;font-weight:600}
 button.sec{background:#e5e7eb;color:#111}
 .seg{display:flex;gap:8px;margin-bottom:8px}
 .seg button{margin:0;background:#e5e7eb;color:#111}
-.seg button.on.k{background:#b91c1c;color:#fff}
 .seg button.on.m{background:#15803d;color:#fff}
+.seg button.on.k{background:#b91c1c;color:#fff}
 .tot{display:flex;gap:8px;margin-top:8px}
-.tot div{flex:1;border-radius:12px;padding:8px;text-align:center;color:#fff;font-size:12px}
-.tot b{display:block;font-size:17px}
-.gm{background:#15803d}.gk{background:#b91c1c}.gb{background:#0f766e}
+.tot div{flex:1;border-radius:12px;padding:8px 4px;text-align:center;color:#fff;font-size:12px}
+.tot b{display:block;font-size:16px}
+.gm{background:#15803d}.gk{background:#b91c1c}.gb{background:#0f766e}.gs{background:#1d4ed8}.gc{background:#c2410c}
+.cap{font-size:12px;color:#666;margin-top:6px}
+.lbl2{font-size:13px;color:#666;margin:0 0 4px}
 .hint{font-size:13px;color:#92400e;background:#fef3c7;border-radius:8px;padding:8px;margin-bottom:8px}
 .hint.ok{color:#166534;background:#dcfce7}
 .row{margin-bottom:12px}
 .row .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
-.row input{margin:0 0 4px;padding:8px;font-size:14px}
 .bar{height:8px;background:#e5e7eb;border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:#0f766e}
 .bar i.over{background:#b91c1c}
 .bar i.ok{background:#15803d}
 .row small{color:#666}
+.pctrow{display:flex;gap:8px;margin-top:6px}
+.pctrow div{flex:1;font-size:12px;color:#666}
+.pctrow input{margin:4px 0 0;padding:8px;font-size:15px}
 .day{font-weight:700;margin:14px 0 6px;display:flex;justify-content:space-between}
 .item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eee}
 .item .m{flex:1}
@@ -56,32 +61,45 @@ button.sec{background:#e5e7eb;color:#111}
   <div class="card">
     <input id="bulan" type="month">
     <div class="tot">
-      <div class="gm">Masuk<b id="tMasuk">RM0.00</b></div>
-      <div class="gk">Keluar<b id="tKeluar">RM0.00</b></div>
-      <div class="gb">Baki<b id="tBaki">RM0.00</b></div>
+      <div class="gm">Masuk bulan ini<b id="tMasuk">RM0.00</b></div>
+      <div class="gk">Keluar bulan ini<b id="tKeluar">RM0.00</b></div>
     </div>
-    <div style="font-size:13px;color:#666;margin-top:8px">Hutang belum bayar (semua bulan): <b id="tHutang">RM0.00</b></div>
+    <div class="tot">
+      <div class="gs">Saving<b id="tSav">RM0.00</b></div>
+      <div class="gb">Belanja<b id="tBel">RM0.00</b></div>
+      <div class="gc">Kecemasan<b id="tKec">RM0.00</b></div>
+    </div>
+    <div class="cap">Saving, Belanja dan Kecemasan = baki duit dalam setiap bahagian (semua bulan).</div>
+    <div class="cap">Hutang belum bayar (semua bulan): <b id="tHutang">RM0.00</b></div>
   </div>
 
   <div class="card">
     <div class="seg">
-      <button id="jKeluar" class="on k">Keluar</button>
-      <button id="jMasuk" class="m">Masuk</button>
+      <button id="jMasuk" class="on m">Masuk</button>
+      <button id="jKeluar" class="k">Keluar</button>
     </div>
+    <div class="lbl2" id="katLbl"></div>
     <select id="kat"></select>
-    <input id="nama" list="namaList" placeholder="Barang / catatan (cth: Telur)">
+    <input id="nama" list="namaList" placeholder="Catatan (boleh kosong)">
     <datalist id="namaList"></datalist>
     <input id="jumlah" type="number" inputmode="decimal" step="0.01" placeholder="Jumlah (RM)">
     <div id="hint" class="hint hide"></div>
     <input id="waktu" type="datetime-local">
-    <label class="lbl" id="hutangLbl"><input type="checkbox" id="hutang"> Ini hutang (bukan guna duit sendiri)</label>
+    <label class="lbl hide" id="hutangLbl"><input type="checkbox" id="hutang"> Ini hutang (bukan guna duit sendiri)</label>
     <button id="btnAdd">Simpan</button>
   </div>
 
   <div class="card">
-    <h2>Pembahagian duit masuk</h2>
-    <div style="font-size:13px;color:#666;margin-bottom:10px">Belanja 40%, Kecemasan 30%, Saving 30%. Belanja = Barang rumah + Lain-lain. Kecemasan dan Saving = duit yang diasingkan.</div>
-    <div id="hadList"></div>
+    <h2>Bahagian duit bulan ini</h2>
+    <div id="potDesc" class="cap" style="margin:0 0 10px"></div>
+    <div id="potList"></div>
+    <h2 style="margin-top:14px">Ubah sasaran (peratus)</h2>
+    <div class="pctrow">
+      <div>Belanja %<input id="pBel" type="number" inputmode="numeric" min="0" max="100"></div>
+      <div>Kecemasan %<input id="pKec" type="number" inputmode="numeric" min="0" max="100"></div>
+      <div>Saving %<input id="pSav" type="number" inputmode="numeric" min="0" max="100"></div>
+    </div>
+    <button id="btnPct" style="margin-top:8px">Simpan peratus</button>
   </div>
 
   <div class="card" id="senarai"></div>
@@ -89,7 +107,7 @@ button.sec{background:#e5e7eb;color:#111}
   <div class="card">
     <h2>Backup data</h2>
     <div class="warn">Data hanya ada dalam telefon ini. Kalau app dipadam atau telefon ditukar, data hilang. Buat Backup selalu.</div>
-    <div id="lastBackup" style="font-size:13px;color:#666;margin-bottom:8px"></div>
+    <div id="lastBackup" class="cap" style="margin:0 0 8px"></div>
     <button id="btnBackup">Backup (simpan fail)</button>
     <button class="sec" id="btnRestore">Restore (masukkan fail backup)</button>
     <input type="file" id="fileRestore" accept=".json,application/json" class="hide">
@@ -97,33 +115,36 @@ button.sec{background:#e5e7eb;color:#111}
 </div>
 
 <script>
-const KEY = "dompetHusni";
+const KEY = "dompetHusni2";
 const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
 const BULAN = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
-const KAT = ["Barang rumah","Lain-lain","Kecemasan","Saving"];
-const BELANJA_KAT = ["Barang rumah","Lain-lain"];
+const POT = ["Belanja","Kecemasan","Saving"];
+const PK = { Belanja: "belanja", Kecemasan: "kecemasan", Saving: "saving" };
 const PCT = { belanja: 40, kecemasan: 30, saving: 30 };
 const $ = id => document.getElementById(id);
 const rm = n => "RM" + n.toFixed(2);
+const rmS = n => (n < 0 ? "-" : "") + "RM" + Math.abs(n).toFixed(2);
 const pad = n => String(n).padStart(2, "0");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
 const sum = a => a.reduce((s, x) => s + x.jumlah, 0);
 const tarikh = ts => { const d = new Date(ts); return `${d.getDate()} ${BULAN[d.getMonth()]}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function load() {
   try {
     const j = JSON.parse(localStorage.getItem(KEY));
-    if (j && Array.isArray(j.tx)) return { tx: j.tx, had: j.had || {}, lastBackup: j.lastBackup || null };
+    if (j && Array.isArray(j.tx)) return { tx: j.tx, pct: j.pct || null, lastBackup: j.lastBackup || null };
   } catch (e) {}
-  return { tx: [], had: {}, lastBackup: null };
+  return { tx: [], pct: null, lastBackup: null };
 }
 let S = load();
-let jenis = "keluar";
+let jenis = "masuk";
+const getPct = () => S.pct || PCT;
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, tx: S.tx, pct: S.pct, lastBackup: S.lastBackup })); }
   catch (e) { alert("Gagal simpan dalam telefon. Storan mungkin penuh."); }
 }
 if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
@@ -131,35 +152,44 @@ if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(
 $("waktu").value = nowLocal();
 $("bulan").value = monthKey(new Date());
 
+/* ===== Borang ===== */
 function setKatOptions() {
-  $("kat").innerHTML = jenis === "keluar"
-    ? KAT.map(k => `<option>${k}</option>`).join("")
-    : `<option>Gaji</option><option>Lain-lain</option>`;
+  const P = getPct();
+  if (jenis === "masuk") {
+    $("katLbl").textContent = "Duit masuk ini untuk bahagian mana?";
+    $("kat").innerHTML = POT.map(k => `<option value="${k}">${k}</option>`).join("") +
+      `<option value="BAHAGI">Bahagi ikut peratus (${P.belanja}/${P.kecemasan}/${P.saving})</option>`;
+  } else {
+    $("katLbl").textContent = "Guna duit dari bahagian mana?";
+    $("kat").innerHTML = POT.map(k => `<option value="${k}">${k}</option>`).join("");
+  }
+}
+function syncForm() {
+  const hut = jenis === "keluar" && $("hutang").checked;
+  $("kat").classList.toggle("hide", hut);
+  $("katLbl").classList.toggle("hide", hut);
+  $("hutangLbl").classList.toggle("hide", jenis !== "keluar");
+  showHint();
 }
 function setJenis(j) {
+  if (j === jenis) return;
   jenis = j;
-  $("jKeluar").className = j === "keluar" ? "on k" : "";
   $("jMasuk").className = j === "masuk" ? "on m" : "";
-  $("hutangLbl").classList.toggle("hide", j !== "keluar");
+  $("jKeluar").className = j === "keluar" ? "on k" : "";
   $("hutang").checked = false;
   setKatOptions();
-  showHint();
+  syncForm();
 }
-$("jKeluar").onclick = () => setJenis("keluar");
 $("jMasuk").onclick = () => setJenis("masuk");
+$("jKeluar").onclick = () => setJenis("keluar");
+$("hutang").onchange = syncForm;
 setKatOptions();
-$("kat").onchange = () => {
-  const bel = BELANJA_KAT.includes($("kat").value);
-  $("hutangLbl").classList.toggle("hide", jenis !== "keluar" || !bel);
-  if (!bel) $("hutang").checked = false;
-  showHint();
-};
 
 function showHint() {
   const h = $("hint");
   const n = $("nama").value.trim().toLowerCase();
   const j = parseFloat($("jumlah").value);
-  if (jenis !== "keluar" || !n || !BELANJA_KAT.includes($("kat").value)) { h.classList.add("hide"); return; }
+  if (jenis !== "keluar" || !n) { h.classList.add("hide"); return; }
   const past = S.tx.filter(x => x.jenis === "keluar" && x.nama.toLowerCase() === n);
   if (!past.length) { h.classList.add("hide"); return; }
   const low = past.reduce((a, b) => b.jumlah < a.jumlah ? b : a);
@@ -175,64 +205,77 @@ $("jumlah").oninput = showHint;
 
 $("btnAdd").onclick = () => {
   const jumlah = parseFloat($("jumlah").value);
-  const nama = $("nama").value.trim();
+  if (!(jumlah > 0)) { alert("Isi jumlah dulu."); return; }
   const ts = new Date($("waktu").value || nowLocal()).getTime();
-  if (!nama || !(jumlah > 0)) { alert("Isi catatan dan jumlah."); return; }
-  S.tx.push({
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    jenis, kategori: $("kat").value, nama, jumlah, ts,
-    hutang: jenis === "keluar" && $("hutang").checked, bayar: false
-  });
+  const typed = $("nama").value.trim();
+  const kat = $("kat").value;
+  const hut = jenis === "keluar" && $("hutang").checked;
+
+  if (jenis === "masuk" && kat === "BAHAGI") {
+    const P = getPct();
+    const cents = Math.round(jumlah * 100);
+    const b = Math.round(cents * P.belanja / 100);
+    const k = Math.round(cents * P.kecemasan / 100);
+    const v = cents - b - k;
+    [["Belanja", b], ["Kecemasan", k], ["Saving", v]].forEach(([poket, c]) => {
+      if (c > 0) S.tx.push({ id: uid(), jenis: "masuk", poket, nama: typed || "Duit masuk", jumlah: c / 100, ts, hutang: false, bayar: false });
+    });
+  } else if (hut) {
+    S.tx.push({ id: uid(), jenis: "keluar", poket: null, nama: typed || "Hutang", jumlah, ts, hutang: true, bayar: false });
+  } else {
+    S.tx.push({ id: uid(), jenis, poket: kat, nama: typed || (jenis === "masuk" ? "Duit masuk" : kat), jumlah, ts, hutang: false, bayar: false });
+  }
   save();
   $("nama").value = ""; $("jumlah").value = ""; $("waktu").value = nowLocal();
-  $("hutang").checked = false; showHint();
+  $("hutang").checked = false; syncForm();
   render();
 };
 
 $("bulan").onchange = render;
+
+/* ===== Paparan ===== */
+const bal = name =>
+  sum(S.tx.filter(x => x.jenis === "masuk" && x.poket === name)) -
+  sum(S.tx.filter(x => x.jenis === "keluar" && !x.hutang && x.poket === name));
 
 function render() {
   const bk = $("bulan").value;
   const all = S.tx.slice().sort((a, b) => b.ts - a.ts);
   const list = all.filter(x => monthKey(new Date(x.ts)) === bk);
   const masuk = sum(list.filter(x => x.jenis === "masuk"));
-  const keluarList = list.filter(x => x.jenis === "keluar");
-  const keluar = sum(keluarList);
+  const keluar = sum(list.filter(x => x.jenis === "keluar" && !x.hutang));
   $("tMasuk").textContent = rm(masuk);
   $("tKeluar").textContent = rm(keluar);
-  $("tBaki").textContent = rm(masuk - keluar);
+  $("tSav").textContent = rmS(bal("Saving"));
+  $("tBel").textContent = rmS(bal("Belanja"));
+  $("tKec").textContent = rmS(bal("Kecemasan"));
   $("tHutang").textContent = rm(sum(S.tx.filter(x => x.hutang && !x.bayar)));
 
   $("namaList").innerHTML = [...new Set(S.tx.filter(x => x.jenis === "keluar").map(x => x.nama))]
     .map(n => `<option value="${esc(n)}">`).join("");
 
-  const bel = sum(keluarList.filter(x => BELANJA_KAT.includes(x.kategori)));
-  const kec = sum(keluarList.filter(x => x.kategori === "Kecemasan"));
-  const sav = sum(keluarList.filter(x => x.kategori === "Saving"));
-  const pots = [
-    { nama: "Belanja", pct: PCT.belanja, guna: bel, had: true },
-    { nama: "Kecemasan", pct: PCT.kecemasan, guna: kec, had: false },
-    { nama: "Saving", pct: PCT.saving, guna: sav, had: false }
-  ];
-  $("hadList").innerHTML = (masuk > 0 ? "" : '<div class="warn">Catat duit Masuk bulan ini dulu supaya sasaran dikira.</div>') +
-    pots.map(p => {
-      const target = masuk * p.pct / 100;
-      const w = target > 0 ? Math.min(100, p.guna / target * 100) : 0;
-      let note, cls = "";
-      if (target <= 0) note = "Belum ada sasaran";
-      else if (p.had) {
-        if (p.guna > target) { cls = "over"; note = `Lebih had ${rm(p.guna - target)}`; }
-        else note = `Baki boleh belanja ${rm(target - p.guna)}`;
-      } else {
-        if (p.guna >= target) { cls = "ok"; note = "Sasaran cukup"; }
-        else note = `Kurang ${rm(target - p.guna)} lagi`;
-      }
-      return `<div class="row">
-        <div class="top"><span>${p.nama} (${p.pct}%)</span><span>${rm(p.guna)} / ${rm(target)}</span></div>
-        <div class="bar"><i class="${cls}" style="width:${w}%"></i></div>
-        <small>${note}</small>
-      </div>`;
-    }).join("");
+  const P = getPct();
+  const opt = $("kat").querySelector('option[value="BAHAGI"]');
+  if (opt) opt.textContent = `Bahagi ikut peratus (${P.belanja}/${P.kecemasan}/${P.saving})`;
+
+  $("potDesc").textContent = masuk > 0
+    ? `Sasaran bulan ini = peratus × duit masuk bulan ini (${rm(masuk)}).`
+    : "Catat duit Masuk bulan ini dulu supaya sasaran dikira.";
+
+  $("potList").innerHTML = POT.map(name => {
+    const pct = P[PK[name]];
+    const target = masuk * pct / 100;
+    const mPot = sum(list.filter(x => x.jenis === "masuk" && x.poket === name));
+    const gPot = sum(list.filter(x => x.jenis === "keluar" && !x.hutang && x.poket === name));
+    const baki = bal(name);
+    const w = target > 0 ? Math.min(100, mPot / target * 100) : 0;
+    const cls = baki < 0 ? "over" : (target > 0 && mPot >= target ? "ok" : "");
+    return `<div class="row">
+      <div class="top"><span>${name} (${pct}%)</span><span>Baki ${rmS(baki)}</span></div>
+      <div class="bar"><i class="${cls}" style="width:${w}%"></i></div>
+      <small>Masuk ${rm(mPot)} / sasaran ${rm(target)} · Guna ${rm(gPot)}</small>
+    </div>`;
+  }).join("");
 
   if (!list.length) {
     $("senarai").innerHTML = "<small>Tiada rekod bulan ini.</small>";
@@ -246,16 +289,17 @@ function render() {
     $("senarai").innerHTML = Object.keys(groups).sort().reverse().map(k => {
       const items = groups[k];
       const d = new Date(items[0].ts);
-      const net = sum(items.filter(x => x.jenis === "masuk")) - sum(items.filter(x => x.jenis === "keluar"));
-      return `<div class="day"><span>${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}</span><span>${net < 0 ? "-" : ""}${rm(Math.abs(net))}</span></div>` +
+      const net = sum(items.filter(x => x.jenis === "masuk")) - sum(items.filter(x => x.jenis === "keluar" && !x.hutang));
+      return `<div class="day"><span>${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}</span><span>${rmS(net)}</span></div>` +
         items.map(x => {
           const t = new Date(x.ts);
-          const kel = x.jenis === "keluar";
+          const masukRec = x.jenis === "masuk";
+          const label = x.hutang ? "Hutang" : (masukRec ? "Masuk ke " + x.poket : "Dari " + x.poket);
           const ck = x.hutang ? `<input type="checkbox" class="ck" data-id="${x.id}" ${x.bayar ? "checked" : ""}>` : "";
           return `<div class="item">
             ${ck}
-            <div class="m ${x.bayar ? "paid" : ""}">${esc(x.nama)}<br><small>${esc(x.kategori || "")} · ${pad(t.getHours())}:${pad(t.getMinutes())}${x.hutang ? " · hutang" : ""}</small></div>
-            <div class="a ${kel ? "k" : "m"} ${x.bayar ? "paid" : ""}">${kel ? "-" : "+"}${rm(x.jumlah)}</div>
+            <div class="m ${x.bayar ? "paid" : ""}">${esc(x.nama)}<br><small>${label} · ${pad(t.getHours())}:${pad(t.getMinutes())}</small></div>
+            <div class="a ${masukRec ? "m" : "k"} ${x.bayar ? "paid" : ""}">${masukRec ? "+" : "-"}${rm(x.jumlah)}</div>
             <button class="x" data-del="${x.id}">✕</button>
           </div>`;
         }).join("");
@@ -277,11 +321,27 @@ function render() {
     : "Belum pernah backup.";
 }
 
+/* ===== Ubah peratus ===== */
+function fillPct() {
+  const P = getPct();
+  $("pBel").value = P.belanja; $("pKec").value = P.kecemasan; $("pSav").value = P.saving;
+}
+$("btnPct").onclick = () => {
+  const b = parseFloat($("pBel").value), k = parseFloat($("pKec").value), v = parseFloat($("pSav").value);
+  if ([b, k, v].some(x => isNaN(x) || x < 0)) { alert("Isi ketiga-tiga peratus."); return; }
+  const total = b + k + v;
+  if (Math.abs(total - 100) > 0.001) { alert(`Jumlah mesti 100%. Sekarang ${total}%.`); return; }
+  S.pct = { belanja: b, kecemasan: k, saving: v };
+  save(); render();
+  alert("Peratus disimpan.");
+};
+fillPct();
+
 /* ===== Backup & Restore ===== */
 $("btnBackup").onclick = async () => {
   const d = new Date();
   const name = `diary-husni-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
-  const text = JSON.stringify({ tx: S.tx, had: S.had }, null, 2);
+  const text = JSON.stringify({ v: 3, tx: S.tx, pct: S.pct }, null, 2);
   const file = new File([text], name, { type: "application/json" });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -308,9 +368,10 @@ $("fileRestore").onchange = async e => {
   try {
     const j = JSON.parse(await f.text());
     if (!j || !Array.isArray(j.tx)) throw new Error("bad");
+    if (j.v !== 3) { alert("Fail backup ini dari versi lama app dan susunannya berbeza, jadi tak boleh dipulihkan di sini."); return; }
     if (!confirm(`Fail ini ada ${j.tx.length} rekod. Ganti SEMUA data sekarang dengan fail ini?`)) return;
-    S = { tx: j.tx, had: j.had || {}, lastBackup: S.lastBackup };
-    save(); render();
+    S = { tx: j.tx, pct: j.pct || null, lastBackup: S.lastBackup };
+    save(); fillPct(); setKatOptions(); render();
     alert("Restore berjaya.");
   } catch (err) {
     alert("Fail tidak sah. Pilih fail backup Diary Dompet Husni.");
