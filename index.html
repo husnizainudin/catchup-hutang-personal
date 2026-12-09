@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Diary Dompet Husni</title>
+<meta name="apple-mobile-web-app-title" content="Dompet Husni">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f3f4f6;color:#111;padding:env(safe-area-inset-top) 0 40px}
+.wrap{max-width:520px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 12px}
+h2{font-size:15px;margin:0 0 8px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+input,select,button{font-size:16px;padding:12px;border-radius:10px;border:1px solid #ccc;width:100%;margin-bottom:8px;background:#fff}
+button{background:#0f766e;color:#fff;border:0;font-weight:600}
+button.sec{background:#e5e7eb;color:#111}
+.seg{display:flex;gap:8px;margin-bottom:8px}
+.seg button{margin:0;background:#e5e7eb;color:#111}
+.seg button.on.k{background:#b91c1c;color:#fff}
+.seg button.on.m{background:#15803d;color:#fff}
+.tot{display:flex;gap:8px;margin-top:8px}
+.tot div{flex:1;border-radius:12px;padding:8px;text-align:center;color:#fff;font-size:12px}
+.tot b{display:block;font-size:17px}
+.gm{background:#15803d}.gk{background:#b91c1c}.gb{background:#0f766e}
+.hint{font-size:13px;color:#92400e;background:#fef3c7;border-radius:8px;padding:8px;margin-bottom:8px}
+.hint.ok{color:#166534;background:#dcfce7}
+.row{margin-bottom:12px}
+.row .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.row input{margin:0 0 4px;padding:8px;font-size:14px}
+.bar{height:8px;background:#e5e7eb;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:#0f766e}
+.bar i.over{background:#b91c1c}
+.row small{color:#666}
+.day{font-weight:700;margin:14px 0 6px;display:flex;justify-content:space-between}
+.item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eee}
+.item .m{flex:1}
+.item small{color:#666}
+.a{font-weight:700}
+.a.k{color:#b91c1c}.a.m{color:#15803d}
+.paid{opacity:.45;text-decoration:line-through}
+.x{background:none;color:#b91c1c;width:auto;border:0;padding:6px;margin:0}
+.ck{width:22px;height:22px;margin:0;padding:0}
+.lbl{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:8px}
+.lbl input{width:22px;height:22px;margin:0}
+.warn{font-size:13px;color:#92400e;background:#fef3c7;border-radius:8px;padding:8px;margin-bottom:8px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Diary Dompet Husni</h1>
+
+  <div class="card">
+    <input id="bulan" type="month">
+    <div class="tot">
+      <div class="gm">Masuk<b id="tMasuk">RM0.00</b></div>
+      <div class="gk">Keluar<b id="tKeluar">RM0.00</b></div>
+      <div class="gb">Baki<b id="tBaki">RM0.00</b></div>
+    </div>
+    <div style="font-size:13px;color:#666;margin-top:8px">Hutang belum bayar (semua bulan): <b id="tHutang">RM0.00</b></div>
+  </div>
+
+  <div class="card">
+    <div class="seg">
+      <button id="jKeluar" class="on k">Keluar</button>
+      <button id="jMasuk" class="m">Masuk</button>
+    </div>
+    <select id="kat"></select>
+    <input id="nama" list="namaList" placeholder="Barang / catatan (cth: Telur)">
+    <datalist id="namaList"></datalist>
+    <input id="jumlah" type="number" inputmode="decimal" step="0.01" placeholder="Jumlah (RM)">
+    <div id="hint" class="hint hide"></div>
+    <input id="waktu" type="datetime-local">
+    <label class="lbl" id="hutangLbl"><input type="checkbox" id="hutang"> Ini hutang (bukan guna duit sendiri)</label>
+    <button id="btnAdd">Simpan</button>
+  </div>
+
+  <div class="card">
+    <h2>Had perbelanjaan sebulan</h2>
+    <div id="hadList"></div>
+  </div>
+
+  <div class="card" id="senarai"></div>
+
+  <div class="card">
+    <h2>Backup data</h2>
+    <div class="warn">Data hanya ada dalam telefon ini. Kalau app dipadam atau telefon ditukar, data hilang. Buat Backup selalu.</div>
+    <div id="lastBackup" style="font-size:13px;color:#666;margin-bottom:8px"></div>
+    <button id="btnBackup">Backup (simpan fail)</button>
+    <button class="sec" id="btnRestore">Restore (masukkan fail backup)</button>
+    <input type="file" id="fileRestore" accept=".json,application/json" class="hide">
+  </div>
+</div>
+
+<script>
+const KEY = "dompetHusni";
+const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
+const BULAN = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
+const KAT = ["Barang dapur","Barang basah","Minuman","Lain-lain"];
+const $ = id => document.getElementById(id);
+const rm = n => "RM" + n.toFixed(2);
+const pad = n => String(n).padStart(2, "0");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+const sum = a => a.reduce((s, x) => s + x.jumlah, 0);
+const tarikh = ts => { const d = new Date(ts); return `${d.getDate()} ${BULAN[d.getMonth()]}`; };
+
+function load() {
+  try {
+    const j = JSON.parse(localStorage.getItem(KEY));
+    if (j && Array.isArray(j.tx)) return { tx: j.tx, had: j.had || {}, lastBackup: j.lastBackup || null };
+  } catch (e) {}
+  return { tx: [], had: {}, lastBackup: null };
+}
+let S = load();
+let jenis = "keluar";
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { alert("Gagal simpan dalam telefon. Storan mungkin penuh."); }
+}
+if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+
+$("waktu").value = nowLocal();
+$("bulan").value = monthKey(new Date());
+
+function setKatOptions() {
+  $("kat").innerHTML = jenis === "keluar"
+    ? KAT.map(k => `<option>${k}</option>`).join("")
+    : `<option>Gaji</option><option>Lain-lain</option>`;
+}
+function setJenis(j) {
+  jenis = j;
+  $("jKeluar").className = j === "keluar" ? "on k" : "";
+  $("jMasuk").className = j === "masuk" ? "on m" : "";
+  $("hutangLbl").classList.toggle("hide", j !== "keluar");
+  $("hutang").checked = false;
+  setKatOptions();
+  showHint();
+}
+$("jKeluar").onclick = () => setJenis("keluar");
+$("jMasuk").onclick = () => setJenis("masuk");
+setKatOptions();
+
+function showHint() {
+  const h = $("hint");
+  const n = $("nama").value.trim().toLowerCase();
+  const j = parseFloat($("jumlah").value);
+  if (jenis !== "keluar" || !n) { h.classList.add("hide"); return; }
+  const past = S.tx.filter(x => x.jenis === "keluar" && x.nama.toLowerCase() === n);
+  if (!past.length) { h.classList.add("hide"); return; }
+  const low = past.reduce((a, b) => b.jumlah < a.jumlah ? b : a);
+  let t = `Harga terendah yang pernah kamu catat: ${rm(low.jumlah)} (${tarikh(low.ts)}).`;
+  let ok = true;
+  if (j > low.jumlah) { t += " Harga sekarang lebih mahal. Cuba banding di kedai lain."; ok = false; }
+  else if (j > 0) t += " Harga ini okay.";
+  h.textContent = t;
+  h.className = "hint" + (ok ? " ok" : "");
+}
+$("nama").oninput = showHint;
+$("jumlah").oninput = showHint;
+
+$("btnAdd").onclick = () => {
+  const jumlah = parseFloat($("jumlah").value);
+  const nama = $("nama").value.trim();
+  const ts = new Date($("waktu").value || nowLocal()).getTime();
+  if (!nama || !(jumlah > 0)) { alert("Isi catatan dan jumlah."); return; }
+  S.tx.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    jenis, kategori: $("kat").value, nama, jumlah, ts,
+    hutang: jenis === "keluar" && $("hutang").checked, bayar: false
+  });
+  save();
+  $("nama").value = ""; $("jumlah").value = ""; $("waktu").value = nowLocal();
+  $("hutang").checked = false; showHint();
+  render();
+};
+
+$("bulan").onchange = render;
+
+function render() {
+  const bk = $("bulan").value;
+  const all = S.tx.slice().sort((a, b) => b.ts - a.ts);
+  const list = all.filter(x => monthKey(new Date(x.ts)) === bk);
+  const masuk = sum(list.filter(x => x.jenis === "masuk"));
+  const keluarList = list.filter(x => x.jenis === "keluar");
+  const keluar = sum(keluarList);
+  $("tMasuk").textContent = rm(masuk);
+  $("tKeluar").textContent = rm(keluar);
+  $("tBaki").textContent = rm(masuk - keluar);
+  $("tHutang").textContent = rm(sum(S.tx.filter(x => x.hutang && !x.bayar)));
+
+  $("namaList").innerHTML = [...new Set(S.tx.filter(x => x.jenis === "keluar").map(x => x.nama))]
+    .map(n => `<option value="${esc(n)}">`).join("");
+
+  $("hadList").innerHTML = KAT.map(k => {
+    const spent = sum(keluarList.filter(x => x.kategori === k));
+    const h = Number(S.had[k]) || 0;
+    const pct = h > 0 ? Math.min(100, spent / h * 100) : 0;
+    const over = h > 0 && spent > h;
+    const note = h > 0 ? (over ? `Lebih had ${rm(spent - h)}` : `Baki ${rm(h - spent)}`) : "Belum letak had";
+    return `<div class="row">
+      <div class="top"><span>${k}</span><span>${rm(spent)}${h > 0 ? " / " + rm(h) : ""}</span></div>
+      <input type="number" inputmode="decimal" step="1" placeholder="Had (RM)" value="${h || ""}" data-had="${k}">
+      <div class="bar"><i class="${over ? "over" : ""}" style="width:${pct}%"></i></div>
+      <small>${note}</small>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-had]").forEach(i => i.onchange = () => {
+    S.had[i.dataset.had] = parseFloat(i.value) || 0;
+    save(); render();
+  });
+
+  if (!list.length) {
+    $("senarai").innerHTML = "<small>Tiada rekod bulan ini.</small>";
+  } else {
+    const groups = {};
+    list.forEach(x => {
+      const d = new Date(x.ts);
+      const k = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+      (groups[k] = groups[k] || []).push(x);
+    });
+    $("senarai").innerHTML = Object.keys(groups).sort().reverse().map(k => {
+      const items = groups[k];
+      const d = new Date(items[0].ts);
+      const net = sum(items.filter(x => x.jenis === "masuk")) - sum(items.filter(x => x.jenis === "keluar"));
+      return `<div class="day"><span>${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}</span><span>${net < 0 ? "-" : ""}${rm(Math.abs(net))}</span></div>` +
+        items.map(x => {
+          const t = new Date(x.ts);
+          const kel = x.jenis === "keluar";
+          const ck = x.hutang ? `<input type="checkbox" class="ck" data-id="${x.id}" ${x.bayar ? "checked" : ""}>` : "";
+          return `<div class="item">
+            ${ck}
+            <div class="m ${x.bayar ? "paid" : ""}">${esc(x.nama)}<br><small>${esc(x.kategori || "")} · ${pad(t.getHours())}:${pad(t.getMinutes())}${x.hutang ? " · hutang" : ""}</small></div>
+            <div class="a ${kel ? "k" : "m"} ${x.bayar ? "paid" : ""}">${kel ? "-" : "+"}${rm(x.jumlah)}</div>
+            <button class="x" data-del="${x.id}">✕</button>
+          </div>`;
+        }).join("");
+    }).join("");
+    document.querySelectorAll(".ck").forEach(c => c.onchange = () => {
+      const r = S.tx.find(x => x.id === c.dataset.id);
+      if (r) { r.bayar = c.checked; save(); render(); }
+    });
+    document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+      if (confirm("Padam rekod ini?")) {
+        S.tx = S.tx.filter(x => x.id !== b.dataset.del);
+        save(); render();
+      }
+    });
+  }
+
+  $("lastBackup").textContent = S.lastBackup
+    ? "Backup terakhir: " + new Date(S.lastBackup).toLocaleString("ms-MY")
+    : "Belum pernah backup.";
+}
+
+/* ===== Backup & Restore ===== */
+$("btnBackup").onclick = async () => {
+  const d = new Date();
+  const name = `diary-husni-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  const text = JSON.stringify({ tx: S.tx, had: S.had }, null, 2);
+  const file = new File([text], name, { type: "application/json" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+    } else {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    S.lastBackup = Date.now(); save(); render();
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    alert("Backup gagal. Cuba lagi.");
+  }
+};
+
+$("btnRestore").onclick = () => $("fileRestore").click();
+$("fileRestore").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!j || !Array.isArray(j.tx)) throw new Error("bad");
+    if (!confirm(`Fail ini ada ${j.tx.length} rekod. Ganti SEMUA data sekarang dengan fail ini?`)) return;
+    S = { tx: j.tx, had: j.had || {}, lastBackup: S.lastBackup };
+    save(); render();
+    alert("Restore berjaya.");
+  } catch (err) {
+    alert("Fail tidak sah. Pilih fail backup Diary Dompet Husni.");
+  }
+};
+
+render();
+</script>
+</body>
+</html>
