@@ -102,6 +102,13 @@ button.sec{background:#e5e7eb;color:#111}
     <button id="btnPct" style="margin-top:8px">Simpan peratus</button>
   </div>
 
+  <div class="card">
+    <h2>Cari hutang</h2>
+    <input id="cari" type="search" placeholder="Kata kunci (cth: kolam)">
+    <div class="tot" id="hSum"></div>
+    <div id="hutangList" style="margin-top:8px"></div>
+  </div>
+
   <div class="card" id="senarai"></div>
 
   <div class="card">
@@ -169,6 +176,7 @@ function syncForm() {
   $("kat").classList.toggle("hide", hut);
   $("katLbl").classList.toggle("hide", hut);
   $("hutangLbl").classList.toggle("hide", jenis !== "keluar");
+  $("nama").placeholder = hut ? "Catatan hutang (cth: hutang kolam)" : "Catatan (boleh kosong)";
   showHint();
 }
 function setJenis(j) {
@@ -316,10 +324,47 @@ function render() {
     });
   }
 
+  renderHutang();
   $("lastBackup").textContent = S.lastBackup
     ? "Backup terakhir: " + new Date(S.lastBackup).toLocaleString("ms-MY")
     : "Belum pernah backup.";
 }
+
+/* ===== Cari hutang ===== */
+function renderHutang() {
+  const q = $("cari").value.trim().toLowerCase();
+  const hs = S.tx.filter(x => x.hutang && (!q || x.nama.toLowerCase().includes(q))).sort((a, b) => b.ts - a.ts);
+  const total = sum(hs);
+  const belum = sum(hs.filter(x => !x.bayar));
+  $("hSum").innerHTML =
+    `<div class="gb">Jumlah<b>${rm(total)}</b></div>` +
+    `<div class="gk">Belum bayar<b>${rm(belum)}</b></div>` +
+    `<div class="gm">Sudah bayar<b>${rm(total - belum)}</b></div>`;
+  if (!hs.length) {
+    $("hutangList").innerHTML = `<small>${q ? "Tiada hutang yang sepadan dengan '" + esc(q) + "'." : "Belum ada hutang direkod."}</small>`;
+    return;
+  }
+  $("hutangList").innerHTML = hs.map(x => {
+    const d = new Date(x.ts);
+    return `<div class="item">
+      <input type="checkbox" class="ck hck" data-hid="${x.id}" ${x.bayar ? "checked" : ""}>
+      <div class="m ${x.bayar ? "paid" : ""}">${esc(x.nama)}<br><small>${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())} · <b style="color:${x.bayar ? "#15803d" : "#b91c1c"}">${x.bayar ? "Sudah bayar" : "Belum bayar"}</b></small></div>
+      <div class="a k ${x.bayar ? "paid" : ""}">${rm(x.jumlah)}</div>
+      <button class="x" data-hdel="${x.id}">✕</button>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-hid]").forEach(c => c.onchange = () => {
+    const r = S.tx.find(x => x.id === c.dataset.hid);
+    if (r) { r.bayar = c.checked; save(); render(); }
+  });
+  document.querySelectorAll("[data-hdel]").forEach(b => b.onclick = () => {
+    if (confirm("Padam rekod hutang ini?")) {
+      S.tx = S.tx.filter(x => x.id !== b.dataset.hdel);
+      save(); render();
+    }
+  });
+}
+$("cari").oninput = renderHutang;
 
 /* ===== Ubah peratus ===== */
 function fillPct() {
